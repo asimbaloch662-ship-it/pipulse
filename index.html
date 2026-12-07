@@ -3,123 +3,380 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PiPulse — Social Trend Predictions</title>
+  <title>PiPulse — Trend Prediction Market</title>
   <script src="https://sdk.minepi.com/pi-sdk.js"></script>
   <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: #0f0a1e; color: #ffffff; padding: 16px; }
-    .header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px solid #2b2147; }
-    .logo { font-size: 22px; font-weight: 800; color: #f5b041; }
-    .badge { background: #2b2147; padding: 6px 12px; border-radius: 20px; font-size: 13px; color: #d8b4fe; }
-    .card { background: #1a1333; border: 1px solid #31255a; border-radius: 16px; padding: 18px; margin-top: 16px; }
-    .tag { display: inline-block; background: #3b1e54; color: #e879f9; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; text-transform: uppercase; }
-    h2 { font-size: 18px; margin: 10px 0; line-height: 1.4; }
-    .pool-info { font-size: 13px; color: #a59ec9; margin-bottom: 14px; }
-    .btn-row { display: flex; gap: 10px; }
-    button { flex: 1; padding: 12px; border: none; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer; }
-    .btn-yes { background: #10b981; color: #052e16; }
-    .btn-no { background: #ef4444; color: #ffffff; }
-    .btn-login { background: #f5b041; color: #1a1333; width: 100%; margin-top: 12px; }
-    #status { margin-top: 16px; padding: 12px; border-radius: 10px; background: #231942; font-size: 13px; color: #cbd5e1; text-align: center; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #0f0b1e; color: #f8fafc; padding: 16px; max-width: 520px; margin: 0 auto; padding-bottom: 40px; }
+    
+    /* Header */
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-size: 1.35rem; font-weight: 800; color: #facc15; }
+    .badge { background: #261e42; color: #cbd5e1; padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .badge.connected { background: #14532d; color: #86efac; }
+
+    /* Connect Button */
+    .connect-btn { width: 100%; background: #facc15; color: #0f0b1e; border: none; padding: 13px; border-radius: 12px; font-size: 1rem; font-weight: 800; cursor: pointer; margin-bottom: 14px; transition: opacity 0.2s; }
+    .connect-btn:active { opacity: 0.85; }
+
+    /* Stats Dashboard */
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .stat-box { background: #1a1433; border: 1px solid #2e2459; border-radius: 12px; padding: 10px; text-align: center; }
+    .stat-label { font-size: 0.7rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .stat-value { font-size: 1.05rem; font-weight: 800; color: #facc15; }
+
+    /* Stake Selector & Tabs */
+    .controls-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tabs { display: flex; gap: 6px; overflow-x: auto; }
+    .tab-btn { background: #1a1433; color: #cbd5e1; border: 1px solid #2e2459; padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: #facc15; color: #0f0b1e; border-color: #facc15; }
+
+    .stake-selector { display: flex; align-items: center; gap: 6px; background: #1a1433; padding: 4px; border-radius: 10px; border: 1px solid #2e2459; }
+    .stake-chip { background: transparent; color: #cbd5e1; border: none; padding: 5px 10px; border-radius: 7px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+    .stake-chip.active { background: #7c3aed; color: #fff; }
+
+    /* Trend Cards */
+    .card { background: #1a1433; border: 1px solid #2e2459; border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .tag { display: inline-block; background: #31255a; color: #c4b5fd; font-size: 0.7rem; font-weight: 700; padding: 4px 9px; border-radius: 6px; margin-bottom: 10px; text-transform: uppercase; }
+    .question { font-size: 1.02rem; font-weight: 700; line-height: 1.35; margin-bottom: 10px; }
+    .meta { font-size: 0.8rem; color: #94a3b8; margin-bottom: 10px; display: flex; justify-content: space-between; }
+
+    /* Odds Progress Bar */
+    .odds-bar { height: 8px; background: #ef4444; border-radius: 999px; overflow: hidden; margin-bottom: 6px; display: flex; }
+    .odds-yes { background: #10b981; height: 100%; transition: width 0.3s ease; }
+    .odds-labels { display: flex; justify-content: space-between; font-size: 0.74rem; font-weight: 700; margin-bottom: 12px; }
+    .yes-text { color: #34d399; }
+    .no-text { color: #f87171; }
+
+    /* Action Buttons */
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-yes { background: #10b981; color: #052e16; border: none; padding: 11px; border-radius: 10px; font-weight: 800; font-size: 0.9rem; cursor: pointer; }
+    .btn-no { background: #ef4444; color: #fff; border: none; padding: 11px; border-radius: 10px; font-weight: 800; font-size: 0.9rem; cursor: pointer; }
+
+    /* Status Box */
+    .status-banner { background: #1e183b; border: 1px solid #372c69; color: #e2e8f0; padding: 12px; border-radius: 12px; font-size: 0.84rem; text-align: center; margin-bottom: 18px; }
+
+    /* My Predictions Section */
+    .section-title { font-size: 1rem; font-weight: 800; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; color: #facc15; }
+    .bet-item { background: #16112b; border: 1px solid #2a2152; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+    .bet-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 0.78rem; }
+    .bet-q { font-size: 0.88rem; font-weight: 600; margin-bottom: 8px; color: #f1f5f9; }
+    .pill { padding: 3px 8px; border-radius: 6px; font-weight: 700; font-size: 0.72rem; }
+    .pill-pending { background: #3b2f63; color: #ddd6fe; }
+    .pill-won { background: #14532d; color: #86efac; }
+    .pill-lost { background: #7f1d1d; color: #fecaca; }
+    .settle-btn { background: #2e2459; color: #facc15; border: 1px solid #4c3b8f; padding: 5px 10px; border-radius: 8px; font-size: 0.74rem; font-weight: 700; cursor: pointer; }
+    .empty-bets { text-align: center; color: #64748b; font-size: 0.84rem; padding: 16px; background: #16112b; border-radius: 12px; border: 1px dashed #2e2459; }
   </style>
 </head>
 <body>
 
   <div class="header">
-    <div class="logo">⚡ PiPulse</div>
-    <div class="badge" id="userBadge">Not Connected</div>
+    <div class="brand">⚡ PiPulse</div>
+    <div id="userBadge" class="badge">Not Connected</div>
   </div>
 
-  <button class="btn-login" id="loginBtn" onclick="loginWithPi()">Connect Pi Wallet</button>
+  <button id="connectBtn" class="connect-btn" onclick="connectWallet()">Connect Pi Wallet</button>
 
-  <div class="card">
-    <span class="tag">🎵 TikTok Viral Audio</span>
-    <h2>Will the "Neon Horizon" remix cross 500,000 TikTok videos by Friday?</h2>
-    <div class="pool-info">Current Pool: <strong>142.5 π</strong> • Ends in 18h 40m</div>
-    <div class="btn-row">
-      <button class="btn-yes" onclick="stakePi('Neon Horizon Remix', 'YES', 1)">Stake 1 π YES</button>
-      <button class="btn-no" onclick="stakePi('Neon Horizon Remix', 'NO', 1)">Stake 1 π NO</button>
+  <!-- Balance & Game Progress Dashboard -->
+  <div class="stats-grid">
+    <div class="stat-box">
+      <div class="stat-label">Reward Balance</div>
+      <div class="stat-value" id="rewardBalance">0.00 π</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Active Bets</div>
+      <div class="stat-value" id="activeCount">0</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Win Rate</div>
+      <div class="stat-value" id="winRate">0%</div>
     </div>
   </div>
 
-  <div class="card">
-    <span class="tag">▶️ YouTube Milestone</span>
-    <h2>Will MrBeast's next Saturday upload hit 60M views in the first 24 hours?</h2>
-    <div class="pool-info">Current Pool: <strong>310.0 π</strong> • Ends in 2d 11h</div>
-    <div class="btn-row">
-      <button class="btn-yes" onclick="stakePi('MrBeast 60M Views', 'YES', 1)">Stake 1 π YES</button>
-      <button class="btn-no" onclick="stakePi('MrBeast 60M Views', 'NO', 1)">Stake 1 π NO</button>
+  <!-- Category & Stake Controls -->
+  <div class="controls-row">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="filterCategory('ALL', this)">All</button>
+      <button class="tab-btn" onclick="filterCategory('TIKTOK', this)">TikTok</button>
+      <button class="tab-btn" onclick="filterCategory('YOUTUBE', this)">YouTube</button>
+      <button class="tab-btn" onclick="filterCategory('CRYPTO', this)">Crypto</button>
+    </div>
+    <div class="stake-selector">
+      <button class="stake-chip active" onclick="setStake(1, this)">1 π</button>
+      <button class="stake-chip" onclick="setStake(5, this)">5 π</button>
+      <button class="stake-chip" onclick="setStake(10, this)">10 π</button>
     </div>
   </div>
 
-  <div id="status">Open this page inside the Pi Browser to stake Test-Pi.</div>
+  <div id="statusBanner" class="status-banner">Tap 'Connect Pi Wallet' inside Pi Browser to start predicting!</div>
+
+  <!-- Markets List -->
+  <div id="marketsContainer"></div>
+
+  <!-- My Predictions & Results -->
+  <div class="section-title">
+    <span>📊 My Predictions & Results</span>
+    <span style="font-size: 0.72rem; color: #94a3b8; font-weight: 500;">Tap Simulate to test payouts</span>
+  </div>
+  <div id="myBetsContainer"></div>
 
   <script>
     const Pi = window.Pi;
-    Pi.init({ version: "2.0", sandbox: true });
-
-    let currentUser = null;
-
-    function setStatus(msg) {
-      document.getElementById("status").innerText = msg;
+    if (Pi) {
+      Pi.init({ version: "2.0", sandbox: true });
     }
 
-    async function loginWithPi() {
+    let currentUser = null;
+    let selectedStake = 1;
+    let activeCategory = "ALL";
+
+    const defaultMarkets = [
+      {
+        id: "m1",
+        category: "TIKTOK",
+        tag: "🎵 TIKTOK VIRAL AUDIO",
+        question: 'Will the "Neon Horizon" remix cross 500,000 TikTok videos by Friday?',
+        yesPool: 88.5,
+        noPool: 54.0,
+        endsIn: "18h 40m"
+      },
+      {
+        id: "m2",
+        category: "YOUTUBE",
+        tag: "▶️ YOUTUBE MILESTONE",
+        question: "Will MrBeast's next Saturday upload hit 60M views in the first 24 hours?",
+        yesPool: 195.0,
+        noPool: 115.0,
+        endsIn: "2d 11h"
+      },
+      {
+        id: "m3",
+        category: "CRYPTO",
+        tag: "🚀 PI ECOSYSTEM",
+        question: "Will Pi Browser daily active dApp sessions hit a new monthly record this week?",
+        yesPool: 240.0,
+        noPool: 80.0,
+        endsIn: "3d 04h"
+      }
+    ];
+
+    let markets = JSON.parse(localStorage.getItem("pipulse_markets")) || defaultMarkets;
+    let myBets = JSON.parse(localStorage.getItem("pipulse_bets")) || [];
+    let rewardBalance = parseFloat(localStorage.getItem("pipulse_balance")) || 0;
+
+    function saveState() {
+      localStorage.setItem("pipulse_markets", JSON.stringify(markets));
+      localStorage.setItem("pipulse_bets", JSON.stringify(myBets));
+      localStorage.setItem("pipulse_balance", rewardBalance.toString());
+    }
+
+    function setStatus(msg) {
+      document.getElementById("statusBanner").innerText = msg;
+    }
+
+    async function connectWallet() {
+      if (!Pi) {
+        setStatus("Open this URL inside the Pi Browser to connect your wallet.");
+        return;
+      }
       try {
-        setStatus("Requesting Pi authentication...");
-        const scopes = ['username', 'payments'];
+        setStatus("Connecting to Pi Network...");
+        const scopes = ["username", "payments"];
         const auth = await Pi.authenticate(scopes, onIncompletePaymentFound);
         currentUser = auth.user;
-        document.getElementById("userBadge").innerText = "@" + currentUser.username;
-        document.getElementById("loginBtn").style.display = "none";
-        setStatus("Welcome @" + currentUser.username + "! Tap YES or NO to stake 1 Test-Pi.");
+        const badge = document.getElementById("userBadge");
+        badge.innerText = "@" + currentUser.username;
+        badge.classList.add("connected");
+        document.getElementById("connectBtn").innerText = "Connected as @" + currentUser.username;
+        setStatus("Wallet connected! Pick a trend and stake " + selectedStake + " Test-Pi.");
       } catch (err) {
-        setStatus("Login failed: " + err.message + " (Make sure you are using Pi Browser)");
+        setStatus("Connection failed: " + err.message);
       }
     }
 
     function onIncompletePaymentFound(payment) {
-      console.log("Incomplete payment found:", payment);
+      fetch("/api/complete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paymentId: payment.identifier, txid: payment.transaction?.txid })
+      });
     }
 
-    function stakePi(trendName, choice, amount) {
+    function setStake(amount, el) {
+      selectedStake = amount;
+      document.querySelectorAll(".stake-chip").forEach(btn => btn.classList.remove("active"));
+      el.classList.add("active");
+      renderMarkets();
+    }
+
+    function filterCategory(cat, el) {
+      activeCategory = cat;
+      document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.remove("active"));
+      el.classList.add("active");
+      renderMarkets();
+    }
+
+    async function placeStake(marketId, side) {
       if (!currentUser) {
         setStatus("Please tap 'Connect Pi Wallet' first!");
         return;
       }
 
-      setStatus(`Preparing ${amount} π stake on ${choice}...`);
+      const market = markets.find(m => m.id === marketId);
+      if (!market) return;
 
-      Pi.createPayment({
-        amount: amount,
-        memo: `PiPulse Stake: ${choice} on ${trendName}`,
-        metadata: { trend: trendName, prediction: choice }
-      }, {
-        onReadyForServerApproval: async function(paymentId) {
-          setStatus("Approving transaction on server...");
-          await fetch('/api/approve', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ paymentId })
-          });
-        },
-        onReadyForServerCompletion: async function(paymentId, txid) {
-          setStatus("Completing transaction on Pi Blockchain...");
-          await fetch('/api/complete', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ paymentId, txid })
-          });
-          setStatus(`✅ Success! You staked ${amount} π on ${choice} (${trendName}).`);
-        },
-        onCancel: function(paymentId) {
-          setStatus("❌ Payment cancelled.");
-        },
-        onError: function(error, payment) {
-          setStatus("⚠️ Payment error: " + error.message);
-        }
-      });
+      try {
+        setStatus(`Creating ${selectedStake} π ${side} prediction...`);
+        await Pi.createPayment(
+          {
+            amount: selectedStake,
+            memo: `PiPulse: ${side} on ${market.id}`,
+            metadata: { marketId: market.id, side, user: currentUser.username }
+          },
+          {
+            onReadyForServerApproval: async (paymentId) => {
+              setStatus("Approving payment on server...");
+              await fetch("/api/approve", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ paymentId })
+              });
+            },
+            onReadyForServerCompletion: async (paymentId, txid) => {
+              setStatus("Completing transaction...");
+              await fetch("/api/complete", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ paymentId, txid })
+              });
+
+              if (side === "YES") market.yesPool += selectedStake;
+              else market.noPool += selectedStake;
+
+              const totalPool = market.yesPool + market.noPool;
+              const sidePool = side === "YES" ? market.yesPool : market.noPool;
+              const multiplier = Math.max(1.15, +(totalPool / sidePool).toFixed(2));
+
+              myBets.unshift({
+                id: "bet_" + Date.now(),
+                question: market.question,
+                side,
+                stake: selectedStake,
+                potentialPayout: +(selectedStake * multiplier).toFixed(2),
+                status: "PENDING",
+                time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+              });
+
+              saveState();
+              renderAll();
+              setStatus(`Success! Staked ${selectedStake} π on ${side}. Check 'My Predictions' below.`);
+            },
+            onCancel: () => setStatus("Payment cancelled."),
+            onError: (err) => setStatus("Payment error: " + err.message)
+          }
+        );
+      } catch (e) {
+        setStatus("Error: " + e.message);
+      }
     }
+
+    function simulateOutcome(betId) {
+      const bet = myBets.find(b => b.id === betId);
+      if (!bet || bet.status !== "PENDING") return;
+
+      const didWin = Math.random() >= 0.45;
+      if (didWin) {
+        bet.status = "WON";
+        rewardBalance = +(rewardBalance + bet.potentialPayout).toFixed(2);
+        setStatus(`🎉 You WON +${bet.potentialPayout} π! Added to your Reward Balance.`);
+      } else {
+        bet.status = "LOST";
+        setStatus(`Result settled: ${bet.side} lost this round. Try another trend!`);
+      }
+
+      saveState();
+      renderAll();
+    }
+
+    function renderMarkets() {
+      const container = document.getElementById("marketsContainer");
+      const filtered = activeCategory === "ALL" ? markets : markets.filter(m => m.category === activeCategory);
+
+      container.innerHTML = filtered.map(m => {
+        const total = m.yesPool + m.noPool;
+        const yesPct = Math.round((m.yesPool / total) * 100);
+        const noPct = 100 - yesPct;
+        return `
+          <div class="card">
+            <div class="tag">${m.tag}</div>
+            <div class="question">${m.question}</div>
+            <div class="meta">
+              <span>Current Pool: <strong>${total.toFixed(1)} π</strong></span>
+              <span>Ends in ${m.endsIn}</span>
+            </div>
+            <div class="odds-bar">
+              <div class="odds-yes" style="width: ${yesPct}%"></div>
+            </div>
+            <div class="odds-labels">
+              <span class="yes-text">YES ${yesPct}%</span>
+              <span class="no-text">NO ${noPct}%</span>
+            </div>
+            <div class="btn-row">
+              <button class="btn-yes" onclick="placeStake('${m.id}', 'YES')">Stake ${selectedStake} π YES</button>
+              <button class="btn-no" onclick="placeStake('${m.id}', 'NO')">Stake ${selectedStake} π NO</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderBets() {
+      const container = document.getElementById("myBetsContainer");
+      const activeCount = myBets.filter(b => b.status === "PENDING").length;
+      const settled = myBets.filter(b => b.status !== "PENDING");
+      const wonCount = settled.filter(b => b.status === "WON").length;
+      const winRate = settled.length ? Math.round((wonCount / settled.length) * 100) : 0;
+
+      document.getElementById("rewardBalance").innerText = rewardBalance.toFixed(2) + " π";
+      document.getElementById("activeCount").innerText = activeCount;
+      document.getElementById("winRate").innerText = winRate + "%";
+
+      if (myBets.length === 0) {
+        container.innerHTML = `<div class="empty-bets">No predictions yet. Connect your wallet and stake on a trend above!</div>`;
+        return;
+      }
+
+      container.innerHTML = myBets.map(b => {
+        let pillClass = "pill-pending";
+        let label = `PENDING • Est. Win ${b.potentialPayout} π`;
+        if (b.status === "WON") {
+          pillClass = "pill-won";
+          label = `WON +${b.potentialPayout} π`;
+        } else if (b.status === "LOST") {
+          pillClass = "pill-lost";
+          label = `LOST -${b.stake} π`;
+        }
+
+        return `
+          <div class="bet-item">
+            <div class="bet-top">
+              <span>Picked <strong>${b.side}</strong> (${b.stake} π) • ${b.time}</span>
+              <span class="pill ${pillClass}">${label}</span>
+            </div>
+            <div class="bet-q">${b.question}</div>
+            ${b.status === "PENDING" ? `<button class="settle-btn" onclick="simulateOutcome('${b.id}')">⚡ Simulate Result (Win/Loss)</button>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderAll() {
+      renderMarkets();
+      renderBets();
+    }
+
+    renderAll();
   </script>
 </body>
 </html>
