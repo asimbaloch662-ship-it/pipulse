@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PiPulse — Social Trend Predictions</title>
+  <script src="https://sdk.minepi.com/pi-sdk.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #0f0a1e; color: #ffffff; padding: 16px; }
+    .header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px solid #2b2147; }
+    .logo { font-size: 22px; font-weight: 800; color: #f5b041; }
+    .badge { background: #2b2147; padding: 6px 12px; border-radius: 20px; font-size: 13px; color: #d8b4fe; }
+    .card { background: #1a1333; border: 1px solid #31255a; border-radius: 16px; padding: 18px; margin-top: 16px; }
+    .tag { display: inline-block; background: #3b1e54; color: #e879f9; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; text-transform: uppercase; }
+    h2 { font-size: 18px; margin: 10px 0; line-height: 1.4; }
+    .pool-info { font-size: 13px; color: #a59ec9; margin-bottom: 14px; }
+    .btn-row { display: flex; gap: 10px; }
+    button { flex: 1; padding: 12px; border: none; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer; }
+    .btn-yes { background: #10b981; color: #052e16; }
+    .btn-no { background: #ef4444; color: #ffffff; }
+    .btn-login { background: #f5b041; color: #1a1333; width: 100%; margin-top: 12px; }
+    #status { margin-top: 16px; padding: 12px; border-radius: 10px; background: #231942; font-size: 13px; color: #cbd5e1; text-align: center; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="logo">⚡ PiPulse</div>
+    <div class="badge" id="userBadge">Not Connected</div>
+  </div>
+
+  <button class="btn-login" id="loginBtn" onclick="loginWithPi()">Connect Pi Wallet</button>
+
+  <div class="card">
+    <span class="tag">🎵 TikTok Viral Audio</span>
+    <h2>Will the "Neon Horizon" remix cross 500,000 TikTok videos by Friday?</h2>
+    <div class="pool-info">Current Pool: <strong>142.5 π</strong> • Ends in 18h 40m</div>
+    <div class="btn-row">
+      <button class="btn-yes" onclick="stakePi('Neon Horizon Remix', 'YES', 1)">Stake 1 π YES</button>
+      <button class="btn-no" onclick="stakePi('Neon Horizon Remix', 'NO', 1)">Stake 1 π NO</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <span class="tag">▶️ YouTube Milestone</span>
+    <h2>Will MrBeast's next Saturday upload hit 60M views in the first 24 hours?</h2>
+    <div class="pool-info">Current Pool: <strong>310.0 π</strong> • Ends in 2d 11h</div>
+    <div class="btn-row">
+      <button class="btn-yes" onclick="stakePi('MrBeast 60M Views', 'YES', 1)">Stake 1 π YES</button>
+      <button class="btn-no" onclick="stakePi('MrBeast 60M Views', 'NO', 1)">Stake 1 π NO</button>
+    </div>
+  </div>
+
+  <div id="status">Open this page inside the Pi Browser to stake Test-Pi.</div>
+
+  <script>
+    const Pi = window.Pi;
+    Pi.init({ version: "2.0", sandbox: true });
+
+    let currentUser = null;
+
+    function setStatus(msg) {
+      document.getElementById("status").innerText = msg;
+    }
+
+    async function loginWithPi() {
+      try {
+        setStatus("Requesting Pi authentication...");
+        const scopes = ['username', 'payments'];
+        const auth = await Pi.authenticate(scopes, onIncompletePaymentFound);
+        currentUser = auth.user;
+        document.getElementById("userBadge").innerText = "@" + currentUser.username;
+        document.getElementById("loginBtn").style.display = "none";
+        setStatus("Welcome @" + currentUser.username + "! Tap YES or NO to stake 1 Test-Pi.");
+      } catch (err) {
+        setStatus("Login failed: " + err.message + " (Make sure you are using Pi Browser)");
+      }
+    }
+
+    function onIncompletePaymentFound(payment) {
+      console.log("Incomplete payment found:", payment);
+    }
+
+    function stakePi(trendName, choice, amount) {
+      if (!currentUser) {
+        setStatus("Please tap 'Connect Pi Wallet' first!");
+        return;
+      }
+
+      setStatus(`Preparing ${amount} π stake on ${choice}...`);
+
+      Pi.createPayment({
+        amount: amount,
+        memo: `PiPulse Stake: ${choice} on ${trendName}`,
+        metadata: { trend: trendName, prediction: choice }
+      }, {
+        onReadyForServerApproval: async function(paymentId) {
+          setStatus("Approving transaction on server...");
+          await fetch('/api/approve', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ paymentId })
+          });
+        },
+        onReadyForServerCompletion: async function(paymentId, txid) {
+          setStatus("Completing transaction on Pi Blockchain...");
+          await fetch('/api/complete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ paymentId, txid })
+          });
+          setStatus(`✅ Success! You staked ${amount} π on ${choice} (${trendName}).`);
+        },
+        onCancel: function(paymentId) {
+          setStatus("❌ Payment cancelled.");
+        },
+        onError: function(error, payment) {
+          setStatus("⚠️ Payment error: " + error.message);
+        }
+      });
+    }
+  </script>
+</body>
+</html>
